@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MF Portfolio X-Ray</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">X</div>
+      Portfolio X-Ray <span>by ET Money Mentor</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px">
+      <span class="beta-tag">BETA</span>
+      <button class="reset-btn" id="reset-btn" style="display:none" onclick="resetApp()">
+        ← New analysis
+      </button>
+    </div>
+  </header>
+
+  <!-- UPLOAD SCREEN -->
+  <div id="upload-screen">
+    <p class="hero-label">AI-powered portfolio analysis</p>
+    <h1 class="hero-title">Know what's<br><em>really</em> in<br>your portfolio.</h1>
+    <p class="hero-sub">Upload your CAMS or KFintech statement. In under 10 seconds, get your true XIRR, hidden fund overlaps, expense drag, and a personalized rebalancing plan.</p>
+
+    <div class="upload-zone" id="upload-zone">
+      <input type="file" accept=".pdf,.csv" id="file-input" onchange="handleFileUpload(this)">
+      <div class="upload-icon">📄</div>
+      <div class="upload-title">Drop your CAMS statement here</div>
+      <div class="upload-sub">Supports CAMS PDF, KFintech PDF — your data never leaves your device</div>
+      <button class="upload-btn">Choose file</button>
+    </div>
+
+    <div class="or-divider"><span>or try the demo</span></div>
+
+    <button class="demo-btn" onclick="runDemo()">
+      Load sample portfolio <span class="demo-tag">LIVE DEMO</span>
+    </button>
+  </div>
+
+  <!-- LOADING SCREEN -->
+  <div id="loading-screen">
+    <div class="loader-ring"></div>
+    <div class="loader-title">Analysing your portfolio...</div>
+    <div class="loader-steps" id="loader-steps">
+      <div class="loader-step" id="step-1">▸ Parsing statement & extracting transactions</div>
+      <div class="loader-step" id="step-2">▸ Computing XIRR across all cash flows</div>
+      <div class="loader-step" id="step-3">▸ Running overlap analysis (cosine similarity)</div>
+      <div class="loader-step" id="step-4">▸ Calculating expense drag vs direct plans</div>
+      <div class="loader-step" id="step-5">▸ Generating AI rebalancing plan</div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard">
+    <div class="dash-header animate-in">
+      <div>
+        <div class="dash-title" id="dash-name">Rahul's Portfolio X-Ray</div>
+        <div class="dash-meta" id="dash-meta">CAMS statement · 6 funds · ₹8,42,300 AUM</div>
+      </div>
+      <div class="analysis-time">
+        <div class="dot-pulse"></div>
+        Analysis complete · <span id="analysis-time-val">8.3s</span>
+      </div>
+    </div>
+
+    <!-- INSIGHT BAR -->
+    <div class="insight-bar animate-in-d1" id="insight-bar">
+      <div class="insight-icon">💡</div>
+      <div class="insight-text" id="insight-text">
+        You're paying for <strong>6 funds</strong> but getting the diversification of <strong>3</strong>. Your top 3 funds overlap by 67% — you're essentially buying the same 40 stocks three times. Switching to direct plans alone saves <strong>₹9,280/year</strong>.
+      </div>
+    </div>
+
+    <!-- KPI GRID -->
+    <div class="kpi-grid animate-in-d1">
+      <div class="kpi-card good">
+        <div class="kpi-label">True XIRR</div>
+        <div class="kpi-value good" id="kpi-xirr">11.4%</div>
+        <div class="kpi-bench">vs Nifty 50: <strong id="bench-xirr">13.1%</strong></div>
+      </div>
+      <div class="kpi-card warn">
+        <div class="kpi-label">Portfolio overlap</div>
+        <div class="kpi-value warn" id="kpi-overlap">67%</div>
+        <div class="kpi-bench">across top 3 funds</div>
+      </div>
+      <div class="kpi-card bad">
+        <div class="kpi-label">Annual expense drag</div>
+        <div class="kpi-value bad" id="kpi-drag">₹9,280</div>
+        <div class="kpi-bench">vs direct plan equivalent</div>
+      </div>
+      <div class="kpi-card info">
+        <div class="kpi-label">Style diversification</div>
+        <div class="kpi-value info" id="kpi-style">3 / 9</div>
+        <div class="kpi-bench">style boxes covered</div>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="main-grid">
+      <!-- LEFT: FUNDS + CHART -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <!-- FUNDS TABLE -->
+        <div class="card animate-in-d2">
+          <div class="card-title">
+            <div class="card-title-dot" style="background:var(--accent)"></div>
+            Holdings breakdown
+          </div>
+          <div class="fund-row header">
+            <div>Fund</div>
+            <div style="text-align:right" class="fund-aum">Value</div>
+            <div style="text-align:right" class="fund-er">Exp. ratio</div>
+            <div>Overlap</div>
+            <div style="text-align:right">XIRR</div>
+          </div>
+          <div id="funds-table"></div>
+        </div>
+
+        <!-- XIRR CHART -->
+        <div class="card animate-in-d3">
+          <div class="card-title">
+            <div class="card-title-dot" style="background:var(--green)"></div>
+            XIRR vs benchmark over time
+          </div>
+          <div class="chart-wrap">
+            <canvas id="xirr-chart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT: STYLE BOX + SCORE -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+
+        <!-- STYLE BOX -->
+        <div class="card animate-in-d2">
+          <div class="card-title">
+            <div class="card-title-dot" style="background:var(--amber)"></div>
+            Morningstar style box
+          </div>
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center">
+            <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg);text-align:center;letter-spacing:0.1em">SIZE</div>
+            <div>
+              <div style="font-family:var(--font-mono);font-size:10px;color:var(--muted);display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin-bottom:6px;letter-spacing:0.05em">
+                <span>VALUE</span><span>BLEND</span><span>GROWTH</span>
+              </div>
+              <div class="style-grid" id="style-grid"></div>
+              <div class="style-axes">
+                <span>LARGE</span><span></span><span>SMALL</span>
+              </div>
+            </div>
+          </div>
+          <p style="font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:12px;text-align:center">Filled = your portfolio · Empty = no exposure</p>
+        </div>
+
+        <!-- HEALTH SCORE -->
+        <div class="card animate-in-d3">
+          <div class="card-title">
+            <div class="card-title-dot" style="background:var(--blue)"></div>
+            Portfolio health score
+          </div>
+          <div class="score-section">
+            <div class="score-ring-wrap">
+              <svg width="140" height="140" viewBox="0 0 140 140">
+                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="10"/>
+                <circle cx="70" cy="70" r="56" fill="none" stroke="url(#scoreGrad)" stroke-width="10"
+                  stroke-dasharray="351.86" stroke-dashoffset="175.93" stroke-linecap="round"
+                  id="score-arc"/>
+                <defs>
+                  <linearGradient id="scoreGrad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0%" stop-color="#ff5c5c"/>
+                    <stop offset="50%" stop-color="#ffb347"/>
+                    <stop offset="100%" stop-color="#00d4aa"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="score-center">
+                <div class="score-num" id="score-num">51</div>
+                <div class="score-label">/ 100</div>
+              </div>
+            </div>
+            <div class="score-breakdown" id="score-breakdown"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="card animate-in-d4" style="margin-bottom:0">
+      <div class="card-title" style="margin-bottom:16px">
+        <div class="card-title-dot" style="background:var(--red)"></div>
+        AI rebalancing plan — <span style="color:var(--text);font-family:var(--font-body);text-transform:none;letter-spacing:0;font-size:13px;font-weight:400" id="action-count">3 actions</span>
+      </div>
+      <div class="actions-grid" id="actions-grid"></div>
+    </div>
+
+  </div><!-- /dashboard -->
+</div><!-- /app -->
+
+<script src="js/demo-data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
